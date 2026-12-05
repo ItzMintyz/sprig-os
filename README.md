@@ -60,7 +60,7 @@ The floppy image uses this layout:
 | 1 | Stage 1 boot sector (512 bytes) |
 | 2–17 | Stage 2 (8192 bytes) |
 | 19–26 | Kernel (4096 bytes) | 0x10000 |
-| 18 onward | Reserved |
+| 18 | Reserved |\n| 19–26 | Kernel (4096 bytes) | 0x10000 |\n| 27 onward | Reserved |
 
 Stage 1 uses BIOS CHS reads for this deliberately simple floppy-image layout. This is not yet a general hard-disk or UEFI bootloader.
 
