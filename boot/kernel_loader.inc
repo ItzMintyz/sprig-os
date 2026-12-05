@@ -2,7 +2,7 @@
 ; Sprig Stage 2 -> x86-64 kernel handoff
 ;
 ; Included by boot/stage2.asm while still in 16-bit real mode.
-; Disk layout: kernel occupies sectors 10-17 of the boot image.
+; Disk layout: kernel occupies sectors 19-26 of the boot image.
 ; Load address: physical 0x00010000.
 ;
 ; Transition:
@@ -40,7 +40,7 @@ cmd_kernel:
     mov si, msg_kernel_load
     call puts
 
-    ; Read sectors 10-17 (eight sectors) to physical 0x10000.
+    ; Read sectors 19-26 (eight sectors) to physical 0x10000.
     mov dl, [boot_drive]
     mov ax, 0x1000
     mov es, ax
@@ -48,8 +48,8 @@ cmd_kernel:
     mov ah, 0x02
     mov al, 8
     mov ch, 0
-    mov cl, 10
-    mov dh, 0
+    mov cl, 1
+    mov dh, 1
 
     sti
     int 0x13
