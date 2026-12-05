@@ -44,6 +44,9 @@ start:
     cli
     jc disk_error
 
+    ; Pass the original BIOS drive number to Stage 2 in DL.
+    mov dl, [boot_drive]
+
     ; Stage 2 is loaded at physical 0x8000.
     jmp 0x0000:STAGE2_LOAD
 
