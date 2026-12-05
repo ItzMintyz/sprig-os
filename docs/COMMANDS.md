@@ -15,7 +15,8 @@ This document defines the intended command-line interface. It distinguishes comm
 | `date` | Read date from CMOS | Implemented via CMOS |
 | `cpu` | Show CPU vendor | Implemented via CPUID |
 | `disk` | Probe BIOS boot drive | Implemented via INT 13h |
-| `install` | Start installation | Status message only; no installer yet |
+| `install` | Show installation status | Status message only; no installer yet |
+| `kernel` | Load and enter the native x86-64 kernel | Implemented; fixed floppy-image layout |
 | `reboot` | Restart machine | Implemented via BIOS reset vector |
 | `halt` | Stop the processor | Implemented |
 
