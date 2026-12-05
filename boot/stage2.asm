@@ -417,6 +417,7 @@ cmdtable:
     dw s_cpu,      cmd_cpu
     dw s_disk,     cmd_disk
     dw s_install,  cmd_install
+    dw s_kernel,   cmd_kernel
     dw s_reboot,   cmd_reboot
     dw s_halt,     cmd_halt
     dw 0, 0
@@ -459,6 +460,7 @@ msg_help:
     db '  cpu        Read CPU vendor via CPUID', NL
     db '  disk       Probe the BIOS boot device', NL
     db '  install    Installation status', NL
+    db '  kernel     Enter the native x86-64 kernel', NL
     db '  reboot     Restart the computer', NL
     db '  halt       Halt the processor', NL, NL
     db 'Filesystem, networking and package commands', NL
@@ -468,7 +470,7 @@ msg_version:
     db 'Sprig OS early bootstrap', NL
     db 'Boot mode: 16-bit BIOS real mode', NL
     db 'Target architecture: x86-64', NL
-    db 'Build: 0.1 bootstrap', NL, 0
+    db 'Build: 0.2 kernel handoff', NL, 0
 
 msg_memory:
     db 'Conventional memory: ', 0
@@ -506,5 +508,7 @@ msg_halt:
     db 'Sprig halted.', NL, 0
 
 
+%include "boot/kernel_loader.inc"
+
 ; Stage 1 loads exactly eight sectors (4096 bytes).
-times 4096 - ($ - $$) db 0
+times 4096 - ($ - $) db 0
