@@ -26,7 +26,7 @@ $(BOOT_BIN): boot/boot.asm | $(BUILD_DIR)
 
 $(STAGE2_BIN): boot/stage2.asm boot/kernel_loader.inc | $(BUILD_DIR)
 	$(NASM) -f bin $< -o $@
-	test "$$(wc -c < $@)" -eq 4096
+	test "$(wc -c < $@)" -eq 8192
 
 $(KERNEL_BIN): kernel/entry.asm | $(BUILD_DIR)
 	$(NASM) -f bin $< -o $@
@@ -36,7 +36,7 @@ $(IMAGE): $(BOOT_BIN) $(STAGE2_BIN) $(KERNEL_BIN)
 	dd if=/dev/zero of=$@ bs=512 count=2880 status=none
 	dd if=$(BOOT_BIN) of=$@ conv=notrunc status=none
 	dd if=$(STAGE2_BIN) of=$@ bs=512 seek=1 conv=notrunc status=none
-	dd if=$(KERNEL_BIN) of=$@ bs=512 seek=9 conv=notrunc status=none
+	dd if=$(KERNEL_BIN) of=$@ bs=512 seek=18 conv=notrunc status=none
 
 check: $(IMAGE)
 	$(PYTHON) tools/verify_image.py $(IMAGE) $(BOOT_BIN) $(STAGE2_BIN) $(KERNEL_BIN)
