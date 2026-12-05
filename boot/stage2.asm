@@ -23,6 +23,7 @@ start:
     mov es, ax
     mov ss, ax
     mov sp, 0x7000
+    mov [boot_drive], dl      ; drive number passed by Stage 1
     cld
     sti
 
