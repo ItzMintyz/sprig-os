@@ -1,99 +1,73 @@
 # Sprig OS
 
-Sprig is an independent operating-system project targeting x86-64 PCs. Its early development begins with a small BIOS bootstrap written in NASM assembly.
-
-This repository is the home of Sprig itself. BareOS is a separate project and is used only as a reference for experiments and lessons learned.
+Sprig is an independent operating-system project targeting x86 PCs, with x86-64 as its primary architecture. Its bootstrap is written in NASM assembly.
 
 ## Current status
 
-The initial milestone is a two-stage legacy-BIOS boot prototype:
+The legacy-BIOS prototype contains:
 
-- **Stage 1:** a 512-byte boot sector that loads Stage 2 from a 1.44 MiB floppy image.
-- **Stage 2:** a 16-bit real-mode environment with basic BIOS screen and keyboard services and a small command interpreter.
-- **Kernel handoff:** the `kernel` command loads the native kernel, checks CPU support, enters protected mode, sets up minimal paging, and transitions into x86-64 long mode.
-- **Kernel:** a 64-bit entry point that writes directly to VGA text memory and halts.
+- **Stage 1:** a 512-byte boot sector.
+- **Stage 2:** a 16-bit real-mode monitor and command interpreter.
+- **x86-64 kernel:** selected when CPUID, PAE, and long mode are supported.
+- **32-bit kernel:** selected automatically when x86-64 requirements are unavailable.
 
-The 16-bit code is a bootstrap, not Sprig's intended execution environment. The long-term target is x86-64. Protected mode and long mode will be introduced in later milestones.
+Both kernels currently write a status screen directly to VGA text memory and halt. Neither kernel uses BIOS services after the protected-mode handoff.
 
-## Build requirements
+## Build
 
-On Debian or Ubuntu:
+Install the tools on Debian or Ubuntu:
 
-```sh
-sudo apt install nasm make python3 xorriso qemu-system-x86
-```
+    sudo apt install nasm make python3 xorriso qemu-system-x86
 
-Build and verify the floppy image:
+Build and verify the disk image:
 
-```sh
-make
-make check
-```
+    make clean
+    make check
 
-Boot the floppy image in QEMU:
+Create the legacy-BIOS ISO:
 
-```sh
-make run
+    make iso
 
-At the Sprig shell prompt, enter `kernel` to test the native kernel.
-```
+Run normally in QEMU:
 
-Build a bootable legacy-BIOS ISO:
+    make run
 
-```sh
-make iso
-```
+Emulate an older 486-class CPU to test the 32-bit fallback:
 
-Generated files:
+    make run-32
 
-- `build/sprig.img` — 1.44 MiB floppy image.
-- `build/sprig.iso` — ISO with an El Torito 1.44 MiB floppy-emulation boot entry.
+At the Sprig shell prompt, enter:
 
-The ISO is intended for legacy BIOS booting. It is not UEFI-bootable.
+    kernel
+
+The kernel command selects the best supported native mode. The run-32 target is intended to exercise the compatibility kernel on a CPU model without CPUID/PAE.
 
 ## Disk layout
 
-The floppy image uses this layout:
+| Sectors | Payload | Load address |
+| --- | --- | --- |
+| 1 | Boot sector | 0x7C00 |
+| 2-17 | Stage 2 | 0x8000 |
+| 18 | Reserved | — |
+| 19-26 | x86-64 kernel | 0x10000 |
+| 27-34 | 32-bit kernel | 0x12000 |
 
-| Sector range | Contents |
-| --- | --- |
-| 1 | Stage 1 boot sector (512 bytes) |
-| 2–17 | Stage 2 (8192 bytes) |
-| 19–26 | Kernel (4096 bytes) | 0x10000 |
-| 18 | Reserved |\n| 19–26 | Kernel (4096 bytes) | 0x10000 |\n| 27 onward | Reserved |
-
-Stage 1 uses BIOS CHS reads for this deliberately simple floppy-image layout. This is not yet a general hard-disk or UEFI bootloader.
+The image is a 1.44 MiB floppy image wrapped in an El Torito floppy-emulation ISO. It supports legacy BIOS only, not UEFI.
 
 ## Kernel design
 
-See [docs/KERNEL.md](docs/KERNEL.md) for the handoff sequence, memory layout, limitations, and next kernel milestones.
-
-## Development principles
-
-- Keep the kernel, boot code, and userspace clearly separated.
-- Prefer small, testable milestones.
-- Document hardware assumptions instead of hiding them.
-- Do not silently inherit another operating system's kernel or userspace.
-- Treat every boot transition as an explicit interface.
+See [docs/KERNEL.md](docs/KERNEL.md) for architecture selection, boot handoff, memory layout, and limitations.
 
 ## Roadmap
 
-1. Establish a reproducible BIOS boot image.
-2. Add a 32-bit protected-mode transition.
-3. Establish CPU feature detection, paging, and a 64-bit long-mode entry.
-4. Introduce the native x86-64 kernel entry and interrupt infrastructure.
-5. Build memory management, device drivers, and native userspace.
-
-## Continuous integration
-
-Every push to `main` assembles the boot stages and kernel, checks the floppy-image layout, builds the ISO, and publishes the ISO as a GitHub Actions artifact.
-
-## Shell commands
-
-The current bootstrap provides `help`, `clear`, `ver`, `echo`, `mem`, `time`, `date`, `cpu`, `disk`, `install`, `reboot`, and `halt`. The `install` command currently reports that installation is not implemented and does not modify disks.
-
-See [docs/COMMANDS.md](docs/COMMANDS.md) for the planned command interface and implementation status.
+1. Stabilize both protected-mode entry paths.
+2. Add IDT and exception handlers.
+3. Add serial diagnostics and panic reporting.
+4. Detect physical memory and add page allocation.
+5. Establish virtual-memory management.
+6. Add timer and interrupt-controller support.
+7. Define kernel interfaces for device drivers.
 
 ## Installation
 
-Installation is a planned feature, not part of the current bootstrap. The current ISO boots a floppy-emulation image and has no partitioning, filesystem creation, general hard-disk driver, or installer. See [docs/INSTALLATION.md](docs/INSTALLATION.md) for the proposed installation design and required subsystems.
+Installation is not implemented. The current build has no partition editor, filesystem, general disk driver, or installer. Test using virtual machines and disposable disk images.
