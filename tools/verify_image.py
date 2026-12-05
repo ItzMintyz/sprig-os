@@ -9,8 +9,8 @@ from pathlib import Path
 
 FLOPPY_SIZE = 1_474_560
 SECTOR_SIZE = 512
-STAGE2_SIZE = 8 * SECTOR_SIZE
-KERNEL_OFFSET = 9 * SECTOR_SIZE
+STAGE2_SIZE = 16 * SECTOR_SIZE
+KERNEL_OFFSET = 18 * SECTOR_SIZE
 KERNEL_SIZE = 8 * SECTOR_SIZE
 BOOT_SIGNATURE = b"\x55\xAA"
 
@@ -55,12 +55,12 @@ def main() -> None:
         fail("Stage 2 in sectors 2–9 does not match stage2.bin")
 
     if image[KERNEL_OFFSET:KERNEL_OFFSET + KERNEL_SIZE] != kernel:
-        fail("kernel in sectors 10-17 does not match kernel.bin")
+        fail("kernel in sectors 19-26 does not match kernel.bin")
 
     print("Sprig image layout verified.")
     print("  image:       1.44 MiB")
     print("  boot sector: 512 bytes, valid 0x55AA signature")
-    print("  Stage 2:     4096 bytes at sectors 2-9")
+    print("  Stage 2:     8192 bytes at sectors 2-17")
     print("  kernel:      4096 bytes at sectors 10-17")
 
 
