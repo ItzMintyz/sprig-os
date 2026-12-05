@@ -11,9 +11,9 @@ bits 16
 org 0x8000
 
 %define NL                  13, 10
-%define LINEBUF             0x9000
-%define ARGPTR              0x9040
-%define CPU_VENDOR          0x9060
+%define LINEBUF             0xA000
+%define ARGPTR              0xA040
+%define CPU_VENDOR          0xA060
 %define MAX_LINE_LENGTH     62
 
 start:
@@ -510,5 +510,5 @@ msg_halt:
 
 %include "boot/kernel_loader.inc"
 
-; Stage 1 loads exactly eight sectors (4096 bytes).
+; Stage 1 loads exactly sixteen sectors (8192 bytes).
 times 4096 - ($ - $) db 0
