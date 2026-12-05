@@ -18,27 +18,38 @@ The 16-bit code is a bootstrap, not Sprig's intended execution environment. The 
 On Debian or Ubuntu:
 
 ```sh
-sudo apt install nasm make python3 qemu-system-x86
+sudo apt install nasm make python3 xorriso qemu-system-x86
 ```
 
-Build and verify the disk image:
+Build and verify the floppy image:
 
 ```sh
 make
 make check
 ```
 
-Boot it in QEMU:
+Boot the floppy image in QEMU:
 
 ```sh
 make run
 ```
 
-The generated image is `build/sprig.img`.
+Build a bootable legacy-BIOS ISO:
+
+```sh
+make iso
+```
+
+Generated files:
+
+- `build/sprig.img` — 1.44 MiB floppy image.
+- `build/sprig.iso` — ISO with an El Torito 1.44 MiB floppy-emulation boot entry.
+
+The ISO is intended for legacy BIOS booting. It is not UEFI-bootable.
 
 ## Disk layout
 
-The first release uses a 1.44 MiB floppy image:
+The floppy image uses this layout:
 
 | Sector range | Contents |
 | --- | --- |
@@ -63,3 +74,7 @@ Stage 1 uses BIOS CHS reads for this deliberately simple floppy-image layout. Th
 3. Establish CPU feature detection, paging, and a 64-bit long-mode entry.
 4. Introduce the native x86-64 kernel entry and interrupt infrastructure.
 5. Build memory management, device drivers, and native userspace.
+
+## Continuous integration
+
+Every push to `main` assembles the boot stages, checks the floppy-image layout, builds the ISO, and publishes the ISO as a GitHub Actions artifact.
