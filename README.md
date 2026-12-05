@@ -78,3 +78,13 @@ Stage 1 uses BIOS CHS reads for this deliberately simple floppy-image layout. Th
 ## Continuous integration
 
 Every push to `main` assembles the boot stages, checks the floppy-image layout, builds the ISO, and publishes the ISO as a GitHub Actions artifact.
+
+## Shell commands
+
+The current bootstrap provides `help`, `clear`, `ver`, `echo`, `mem`, `time`, `date`, `cpu`, `disk`, `install`, `reboot`, and `halt`. The `install` command currently reports that installation is not implemented and does not modify disks.
+
+See [docs/COMMANDS.md](docs/COMMANDS.md) for the planned command interface and implementation status.
+
+## Installation
+
+Installation is a planned feature, not part of the current bootstrap. The current ISO boots a floppy-emulation image and has no partitioning, filesystem creation, general hard-disk driver, or installer. See [docs/INSTALLATION.md](docs/INSTALLATION.md) for the proposed installation design and required subsystems.
