@@ -6,7 +6,7 @@
 ;   nasm -f bin boot/boot.asm -o build/boot.bin
 ;
 ; The BIOS loads this sector at 0000:7C00. This boot sector
-; loads eight sectors (4096 bytes) beginning at sector 2 to
+; loads sixteen sectors (8192 bytes) beginning at sector 2 to
 ; physical address 0000:8000, then transfers control there.
 ; ============================================================
 
@@ -14,7 +14,7 @@ bits 16
 org 0x7C00
 
 %define STAGE2_LOAD       0x8000
-%define STAGE2_SECTORS    8
+%define STAGE2_SECTORS    16
 
 start:
     cli
