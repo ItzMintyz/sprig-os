@@ -11,10 +11,10 @@ The Stage 2 environment remains a 16-bit BIOS shell. Its kernel command loads th
 | Sectors | Payload | Load address |
 | --- | --- | --- |
 | 1 | Stage 1 boot sector | 0x7C00 |
-| 2-9 | Stage 2 bootstrap | 0x8000 |
-| 10-17 | Native kernel | 0x10000 |
+| 2-17 | Stage 2 bootstrap | 0x8000 |
+| 19-26 | Native kernel | 0x10000 |
 
-The kernel payload is currently exactly 4096 bytes. The Stage 2 loader uses a CHS read of sectors 10-17, which is valid for this fixed 1.44 MiB floppy layout. It is not a general-purpose disk-loading implementation.
+The kernel payload is currently exactly 8192 bytes. The Stage 2 loader uses a CHS read of sectors 19-26, which is valid for this fixed 1.44 MiB floppy layout. It is not a general-purpose disk-loading implementation.
 
 ## Handoff sequence
 
