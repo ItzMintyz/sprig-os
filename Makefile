@@ -1,13 +1,16 @@
 NASM ?= nasm
 QEMU ?= qemu-system-x86_64
+XORRISO ?= xorriso
 PYTHON ?= python3
 
 BUILD_DIR := build
 BOOT_BIN := $(BUILD_DIR)/boot.bin
 STAGE2_BIN := $(BUILD_DIR)/stage2.bin
 IMAGE := $(BUILD_DIR)/sprig.img
+ISO_ROOT := $(BUILD_DIR)/iso
+ISO := $(BUILD_DIR)/sprig.iso
 
-.PHONY: all image check run clean
+.PHONY: all image check iso run clean
 
 all: image
 
@@ -31,6 +34,15 @@ $(IMAGE): $(BOOT_BIN) $(STAGE2_BIN)
 
 check: $(IMAGE)
 	$(PYTHON) tools/verify_image.py $(IMAGE) $(BOOT_BIN) $(STAGE2_BIN)
+
+iso: $(IMAGE)
+	rm -rf $(ISO_ROOT)
+	mkdir -p $(ISO_ROOT)/boot
+	cp $(IMAGE) $(ISO_ROOT)/boot/sprig.img
+	$(XORRISO) -as mkisofs -R -J -V SPRIG \
+		-c boot/boot.cat -b boot/sprig.img \
+		-o $(ISO) $(ISO_ROOT)
+	$(XORRISO) -indev $(ISO) -report_el_torito plain
 
 run: $(IMAGE)
 	$(QEMU) -m 16M -drive file=$(IMAGE),format=raw,if=floppy -boot a
