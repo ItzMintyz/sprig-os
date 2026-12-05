@@ -9,7 +9,9 @@ This repository is the home of Sprig itself. BareOS is a separate project and is
 The initial milestone is a two-stage legacy-BIOS boot prototype:
 
 - **Stage 1:** a 512-byte boot sector that loads Stage 2 from a 1.44 MiB floppy image.
-- **Stage 2:** a 16-bit real-mode environment with basic screen and keyboard services and a small command interpreter.
+- **Stage 2:** a 16-bit real-mode environment with basic BIOS screen and keyboard services and a small command interpreter.
+- **Kernel handoff:** the `kernel` command loads the native kernel, checks CPU support, enters protected mode, sets up minimal paging, and transitions into x86-64 long mode.
+- **Kernel:** a 64-bit entry point that writes directly to VGA text memory and halts.
 
 The 16-bit code is a bootstrap, not Sprig's intended execution environment. The long-term target is x86-64. Protected mode and long mode will be introduced in later milestones.
 
@@ -32,6 +34,8 @@ Boot the floppy image in QEMU:
 
 ```sh
 make run
+
+At the Sprig shell prompt, enter `kernel` to test the native kernel.
 ```
 
 Build a bootable legacy-BIOS ISO:
@@ -55,9 +59,14 @@ The floppy image uses this layout:
 | --- | --- |
 | 1 | Stage 1 boot sector (512 bytes) |
 | 2–9 | Stage 2 (4096 bytes) |
-| 10 onward | Reserved |
+| 10–17 | Kernel (4096 bytes) | 0x10000 |
+| 18 onward | Reserved |
 
 Stage 1 uses BIOS CHS reads for this deliberately simple floppy-image layout. This is not yet a general hard-disk or UEFI bootloader.
+
+## Kernel design
+
+See [docs/KERNEL.md](docs/KERNEL.md) for the handoff sequence, memory layout, limitations, and next kernel milestones.
 
 ## Development principles
 
@@ -77,7 +86,7 @@ Stage 1 uses BIOS CHS reads for this deliberately simple floppy-image layout. Th
 
 ## Continuous integration
 
-Every push to `main` assembles the boot stages, checks the floppy-image layout, builds the ISO, and publishes the ISO as a GitHub Actions artifact.
+Every push to `main` assembles the boot stages and kernel, checks the floppy-image layout, builds the ISO, and publishes the ISO as a GitHub Actions artifact.
 
 ## Shell commands
 
