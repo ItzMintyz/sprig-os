@@ -511,4 +511,4 @@ msg_halt:
 %include "boot/kernel_loader.inc"
 
 ; Stage 1 loads exactly sixteen sectors (8192 bytes).
-times 4096 - ($ - $) db 0
+times 8192 - ($ - $) db 0
