@@ -1,46 +1,47 @@
 ; ============================================================
-; Sprig Stage 2 -> x86-64 kernel handoff
+; Sprig kernel selector and architecture handoff
+; Stage 2 runs in 16-bit real mode.
 ;
-; Included by boot/stage2.asm while still in 16-bit real mode.
-; Disk layout: kernel occupies sectors 19-26 of the boot image.
-; Load address: physical 0x00010000.
+; Disk layout:
+;   Stage 2: sectors 2-17
+;   x86-64 kernel: sectors 19-26, loaded at 0x10000
+;   x86-32 kernel: sectors 27-34, loaded at 0x12000
 ;
-; Transition:
-; BIOS read -> A20 -> protected mode -> PAE paging
-; -> EFER.LME -> long mode -> kernel_entry
+; The kernel command prefers x86-64. If CPUID, PAE, or long mode
+; is unavailable, it boots the 32-bit protected-mode kernel.
 ; ============================================================
 
 s_kernel db 'kernel', 0
 
-msg_kernel_load:
-    db 'Loading Sprig x86-64 kernel...', NL, 0
+msg_kernel_load64:
+    db 'CPU supports x86-64. Loading 64-bit kernel...', NL, 0
+msg_kernel_load32:
+    db 'Using 32-bit protected-mode kernel fallback.', NL, 0
 msg_kernel_disk_error:
     db 'Kernel read failed. Check the boot image layout.', NL, 0
 msg_kernel_no_cpuid:
-    db 'Kernel unavailable: CPU does not support CPUID.', NL, 0
+    db 'CPUID unavailable; selecting 32-bit kernel.', NL, 0
 msg_kernel_no_pae:
-    db 'Kernel unavailable: CPU does not support PAE.', NL, 0
+    db 'PAE unavailable; selecting 32-bit kernel.', NL, 0
 msg_kernel_no_long_mode:
-    db 'Kernel unavailable: CPU has no x86-64 long-mode support.', NL, 0
-
-
-; ------------------------------------------------------------
-; Shell command: load the kernel and transfer control to it.
-; On a successful handoff this routine does not return.
-; ------------------------------------------------------------
+    db 'Long mode unavailable; selecting 32-bit kernel.', NL, 0
 
 cmd_kernel:
     call check_long_mode
-    jnc .load_kernel
+    jnc .load_kernel64
 
+    ; SI contains the reason 64-bit mode is unavailable.
     call puts
-    ret
+    mov si, msg_kernel_load32
+    call puts
+    jmp .load_kernel32
 
-.load_kernel:
-    mov si, msg_kernel_load
+.load_kernel64:
+    mov si, msg_kernel_load64
     call puts
 
-    ; Read sectors 19-26 (eight sectors) to physical 0x10000.
+    ; Read sectors 19-26 to physical address 0x10000.
+    ; CHS: cylinder 0, head 1, sector 1.
     mov dl, [boot_drive]
     mov ax, 0x1000
     mov es, ax
@@ -56,23 +57,47 @@ cmd_kernel:
     cli
     jc .disk_error
 
-    ; Re-establish data segments after the BIOS call.
     xor ax, ax
     mov ds, ax
     mov es, ax
 
-    ; Enable A20 through the fast A20 gate.
-    in al, 0x92
-    or al, 0x02
-    and al, 0xFE
-    out 0x92, al
-
-    ; Install GDT and enter 32-bit protected mode.
+    call enable_a20
     lgdt [gdt_descriptor]
+
     mov eax, cr0
     or eax, 0x00000001
     mov cr0, eax
-    jmp 0x08:protected_entry
+    jmp 0x08:protected_entry64
+
+.load_kernel32:
+    ; Read sectors 27-34 to physical address 0x12000.
+    ; CHS: cylinder 0, head 1, sector 9.
+    mov dl, [boot_drive]
+    mov ax, 0x1200
+    mov es, ax
+    xor bx, bx
+    mov ah, 0x02
+    mov al, 8
+    mov ch, 0
+    mov cl, 9
+    mov dh, 1
+
+    sti
+    int 0x13
+    cli
+    jc .disk_error
+
+    xor ax, ax
+    mov ds, ax
+    mov es, ax
+
+    call enable_a20
+    lgdt [gdt_descriptor]
+
+    mov eax, cr0
+    or eax, 0x00000001
+    mov cr0, eax
+    jmp 0x08:protected_entry32
 
 .disk_error:
     xor ax, ax
@@ -81,12 +106,15 @@ cmd_kernel:
     mov si, msg_kernel_disk_error
     jmp puts
 
+enable_a20:
+    in al, 0x92
+    or al, 0x02
+    and al, 0xFE
+    out 0x92, al
+    ret
 
-; ------------------------------------------------------------
-; Check CPUID, PAE, and extended CPUID long-mode support.
-; CF=0 means supported. CF=1 means SI points to an error.
-; ------------------------------------------------------------
-
+; CF=0: use x86-64 kernel.
+; CF=1: SI points to a reason to use 32-bit fallback.
 check_long_mode:
     ; Test EFLAGS.ID to determine whether CPUID is available.
     pushfd
@@ -103,7 +131,7 @@ check_long_mode:
     test eax, 0x00200000
     jz .no_cpuid
 
-    ; Check that basic leaf 1 is available.
+    ; Check that basic CPUID leaf 1 is available.
     xor eax, eax
     cpuid
     cmp eax, 1
@@ -145,14 +173,10 @@ check_long_mode:
     stc
     ret
 
-
-; ------------------------------------------------------------
-; Global Descriptor Table
+; GDT:
 ;   0x08 = 32-bit ring-0 code
 ;   0x10 = flat ring-0 data
 ;   0x18 = 64-bit ring-0 code
-; ------------------------------------------------------------
-
 align 8
 gdt_start:
     dq 0x0000000000000000
@@ -165,14 +189,22 @@ gdt_descriptor:
     dw gdt_end - gdt_start - 1
     dd gdt_start
 
-
-; ============================================================
-; 32-bit protected-mode setup
-; ============================================================
-
 bits 32
 
-protected_entry:
+protected_entry32:
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov fs, ax
+    mov gs, ax
+    mov esp, 0x0009F000
+
+    ; Paging stays disabled in the compatibility kernel.
+    mov eax, 0x00012000
+    jmp eax
+
+protected_entry64:
     mov ax, 0x10
     mov ds, ax
     mov es, ax
@@ -213,11 +245,6 @@ protected_entry:
 
     jmp 0x18:long_mode_entry
 
-
-; ============================================================
-; 64-bit transition trampoline
-; ============================================================
-
 bits 64
 
 long_mode_entry:
@@ -231,6 +258,5 @@ long_mode_entry:
     mov rsp, 0x0009F000
     xor rbp, rbp
 
-    ; The kernel image was loaded at physical address 0x10000.
     mov rax, 0x00010000
     jmp rax
