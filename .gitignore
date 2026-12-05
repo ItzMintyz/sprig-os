@@ -1,0 +1,7 @@
+# Generated binaries and disk images
+/build/
+
+# Editor and operating-system files
+*~
+*.swp
+.DS_Store
