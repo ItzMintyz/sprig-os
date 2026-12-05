@@ -52,7 +52,7 @@ def main() -> None:
         fail("boot sector in the disk image does not match boot.bin")
 
     if image[SECTOR_SIZE:SECTOR_SIZE + STAGE2_SIZE] != stage2:
-        fail("Stage 2 in sectors 2–9 does not match stage2.bin")
+        fail("Stage 2 in sectors 2-17 does not match stage2.bin")
 
     if image[KERNEL_OFFSET:KERNEL_OFFSET + KERNEL_SIZE] != kernel:
         fail("kernel in sectors 19-26 does not match kernel.bin")
@@ -61,7 +61,7 @@ def main() -> None:
     print("  image:       1.44 MiB")
     print("  boot sector: 512 bytes, valid 0x55AA signature")
     print("  Stage 2:     8192 bytes at sectors 2-17")
-    print("  kernel:      4096 bytes at sectors 10-17")
+    print("  kernel:      4096 bytes at sectors 19-26")
 
 
 if __name__ == "__main__":
