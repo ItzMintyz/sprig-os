@@ -28,7 +28,7 @@ start:
     cld
     mov [boot_drive], dl
 
-    ; BIOS disk read: cylinder 0, head 0, sectors 2–9.
+    ; BIOS disk read: cylinder 0, head 0, sectors 2–17.
     ; This fixed CHS layout is intentionally limited to the
     ; floppy image produced by the project Makefile.
     mov bx, STAGE2_LOAD
